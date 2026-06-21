@@ -1,15 +1,14 @@
 #include <stdio.h>
 #include "testbench.h"
 
-#define BLOCKS_PER_SM 1
+#define BLOCKS 142
 #define NUMBER 8
 #define SHARED_PCT 25.0
 #define SHARED_MEM_TB (int) (101376.0 * (SHARED_PCT / 100.0))
 #define ELEMENTS SHARED_MEM_TB / 4
-#define SM 142
 
 __global__ void fillShared(int *blockCounter, int *flag) {
-	extern __shared__ float shared_array[];
+	extern __shared__ int shared_array[];
 	for (int i=0; i<ELEMENTS; i++) {
 		shared_array[i] = NUMBER;
 	}
@@ -22,11 +21,12 @@ __global__ void fillShared(int *blockCounter, int *flag) {
 
 	// tell CPU that shared memory is fully saturated
 	if (blockIdx.x == 0) {
-		while (*blockCounter < gridDim.x) {
+		while (atomicAdd(blockCounter, 0) < gridDim.x) {
 			// wait for all blocks to load shared memory
 			__threadfence();
 		}
-		__threadfence();
+		// ensure visibility for host (flush to host-mapped memory)
+		__threadfence_system();
 		*flag = 0;
 	}
 
@@ -42,7 +42,8 @@ int main() {
 	printf("Device: %s\n", prop.name);
 
 	// print shared array size per TB/SM
-	printf("Every TB is addressing a shared memory array of size %d\n", ELEMENTS);
+	printf("Using %.1f%% of shared memory\n", SHARED_PCT);
+	printf("Every TB is addressing a shared memory array of size %d: %d bytes\n", ELEMENTS, SHARED_MEM_TB);
 
 	// flag for CPU synchronization
 	int *flag;
@@ -59,7 +60,7 @@ int main() {
 	SAFE(cudaFuncSetAttribute(fillShared, cudaFuncAttributeMaxDynamicSharedMemorySize, SHARED_MEM_TB));
 
 	// launch kernel and spin
-	fillShared<<<SM * BLOCKS_PER_SM, 1, SHARED_MEM_TB>>>(blockCounter, flag);
+	fillShared<<<BLOCKS, 1, SHARED_MEM_TB>>>(blockCounter, flag);
 	printf("Kernel launched - waiting for cache saturation...\n");
 	while (*flag) { /* wait for caches to saturate */ }
 	printf("Shared memory caches are saturated!\n");

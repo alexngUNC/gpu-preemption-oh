@@ -18,8 +18,9 @@ static __thread unsigned int __SAFE_err;
 	if ((*(cudaError_t*)(&__SAFE_err) = (x)) != 0) { \
 		printf("(%s:%d) CUDA error %d: %s i.e. \"%s\" returned by %s. Aborting...\n", \
 		       __FILE__, __LINE__, __SAFE_err, cudaGetErrorName((cudaError_t)__SAFE_err), cudaGetErrorString((cudaError_t)__SAFE_err), #x); \
-		exit(1); \
 	}
+//		exit(1); \
+//	}
 
 // For CUDA Driver Library functions; typically those prefixed with just `cu`
 #define SAFE_D(x) \

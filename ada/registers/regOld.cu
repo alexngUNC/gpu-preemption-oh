@@ -3,10 +3,10 @@
 #include "testbench.h"
 
 #define BLOCKS_PER_SM 3
-#define LENGTH 1000
+#define LENGTH 323
 #define TB_SIZE 512
 
-__global__ void fillRegs(int *result, int n) {
+__global__ void fillRegs(int *result, int n, bool print) {
 	int arr[LENGTH];
 	int arr2[LENGTH];
 	int arr3[LENGTH];

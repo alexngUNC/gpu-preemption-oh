@@ -1,6 +1,6 @@
 .PHONY: all clean
 FLAGS = -gencode arch=compute_89,code=sm_89 -res-usage -lineinfo
-NVCC = /usr/local/cuda-12.6/bin/nvcc
+NVCC = /sabrenet-1tb/usr/local/cuda-12.6/bin/nvcc
 
 all: shared carveout_shared static_shared partition_only just_alloc
 
